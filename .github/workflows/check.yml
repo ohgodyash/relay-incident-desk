@@ -1,0 +1,42 @@
+name: Check Relay
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install packages
+        run: |
+          if test -f package-lock.json
+          then npm ci
+          else npm install
+          fi
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:mongo
+      - run: npx playwright-core install --with-deps chromium
+      - name: Check the browser workflow on fictional data
+        run: |
+          npm run seed
+          node server/index.ts &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 12 --retry-delay 1 --retry-connrefused --silent --output /dev/null http://127.0.0.1:4000/api/incidents
+          node tests/browser.mjs --screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relay-screenshots
+          path: docs/relay-*.png
+          if-no-files-found: error

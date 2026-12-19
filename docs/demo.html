@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relay | Interactive walkthrough</title>
+<style>body{margin:24px auto;padding:0 12px;max-width:900px;color-scheme:light dark;background:light-dark(#fff,#14161c)}button,select{cursor:pointer}</style></head>
+<body><div id="relay-walk">
+  <style>
+    #relay-walk{color-scheme:light dark;--paper:light-dark(#fff,#222631);--back:light-dark(#f5f7f9,#171920);--ink:light-dark(#202630,#f5f7fb);--soft:light-dark(#606b78,#b6bfcc);--wire:light-dark(#dfe4e9,#383f4b);--action:light-dark(#c93d1a,#ff9577);--on:light-dark(#fff,#381e18);--alert:light-dark(#b6371b,#ffaf91);font:14px/1.45 system-ui,sans-serif;background:var(--back);color:var(--ink);padding:20px;border-radius:14px;overflow-wrap:anywhere}
+    #relay-walk *{box-sizing:border-box}
+    #relay-walk .line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    #relay-walk .mast{margin:0 0 20px;line-height:32px;font-weight:650;font-size:21px;letter-spacing:-.03em}
+    #relay-walk .mast span{color:var(--soft);font-size:13px;letter-spacing:0;font-weight:500}
+    #relay-walk button,#relay-walk input,#relay-walk select{color:var(--ink);font:inherit;min-width:0;border:1px solid var(--wire);border-radius:8px;background:var(--paper);padding:9px 12px;min-height:41px}
+    #relay-walk button{font-weight:550}
+    #relay-walk button:hover{border-color:var(--action)}
+    #relay-walk button.primary{color:var(--on);background:var(--action);border-color:var(--action)}
+    #relay-walk button[aria-pressed=true]{outline:2px solid var(--action);outline-offset:-2px}
+    #relay-walk .push{margin-left:auto}
+    #relay-walk .sub{display:block;color:var(--soft);font-size:12px;margin:4px 0 0}
+    #relay-walk #r-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px}
+    #relay-walk #r-stats button{text-align:left;font-size:12px;padding:10px}
+    #relay-walk #r-stats b{display:block;font-size:21px;line-height:1.6;font-variant-numeric:tabular-nums}
+    #relay-walk .search{flex:1;min-width:150px}
+    #relay-walk #r-rows{margin-top:12px;background:var(--paper);border-radius:9px;border:1px solid var(--wire);overflow:hidden}
+    #relay-walk #r-rows button{width:100%;border:0;border-bottom:1px solid var(--wire);border-radius:0;display:grid;align-items:center;text-align:left;grid-template-columns:minmax(0,1fr) 78px 118px;padding:14px;gap:10px}
+    #relay-walk #r-rows button:last-child{border-bottom:0}
+    #relay-walk #r-rows button:hover{background:var(--back);color:var(--action)}
+    #relay-walk .critical{color:var(--alert)}
+    #relay-walk .status{color:var(--soft);font-size:13px}
+    #relay-walk .Resolved{color:light-dark(#127048,#8edfb7)}
+    #relay-walk .Investigating{color:var(--alert)}
+    #relay-walk fieldset{border:0;display:grid;grid-template-columns:1fr 1fr;gap:13px;padding:0;margin:0 0 15px;min-width:0}
+    #relay-walk label{display:grid;gap:5px;min-width:0;font-size:13px;font-weight:500}
+    #relay-walk .span{grid-column:1/-1}
+    #relay-walk #r-events{padding-left:20px}
+    #relay-walk #r-events li{margin-block:7px}
+    #relay-walk [hidden]{display:none!important}
+    @media(max-width:560px){
+      #relay-walk{padding:12px}
+      #relay-walk #r-stats{grid-template-columns:1fr 1fr}
+      #relay-walk #r-stats b{float:right;font-size:15px;line-height:1.3}
+      #relay-walk #r-rows button{grid-template-columns:1fr 1fr;gap:5px}
+      #relay-walk #r-rows button span:first-child{grid-column:1/-1}
+      #relay-walk .status{text-align:right}
+      #relay-walk .search{flex-basis:100%}
+      #relay-walk input,#relay-walk select{font-size:16px}
+      #relay-walk fieldset{grid-template-columns:1fr}
+    }
+  </style>
+  <div class="line mast">Relay <span>Incident desk · Sample data</span></div>
+  <section id="r-list">
+    <div id="r-stats" aria-label="Filter by status"></div>
+    <div class="line">
+      <input id="r-query" class="search" type="search" aria-label="Search reports" placeholder="Search incidents…">
+      <select id="r-rank" aria-label="Severity filter"><option value="">All severities</option></select>
+      <button class="primary" id="r-new">New incident</button>
+    </div>
+    <div id="r-rows"></div>
+    <div class="line"><span id="r-count" class="sub" role="status"></span><button id="r-reset" class="push">Reset demo</button></div>
+  </section>
+  <form id="r-form" hidden>
+    <fieldset>
+      <label class="span">Incident title<input id="r-title" required minlength="5" maxlength="100" pattern=".*\S.*" /></label>
+      <label>Service<select id="r-service"></select></label>
+      <label>Severity<select id="r-priority"></select></label>
+      <label>Owner<input id="r-owner" placeholder="Unassigned" maxlength="60"></label>
+      <label>Status<select id="r-status"></select></label>
+      <label class="span">Update<input id="r-note" maxlength="1000" placeholder="Record a finding or next step"></label>
+    </fieldset>
+    <b>Activity</b>
+    <ol id="r-events"></ol>
+    <div class="line">
+      <button id="r-delete" type="button">Delete</button><button type="button" id="r-cancel" class="push">Cancel</button>
+      <button id="r-save" type="submit" class="primary">Save changes</button>
+    </div>
+  </form>
+</div>
+<script>
+(()=>{
+const root=document.getElementById("relay-walk");
+const el=id=>root.querySelector("#r-"+id);
+const seed=[{"id":"INC-73AC1208","title":"Elevated error rate on checkout","owner":"Maya Chen","status":"Investigating","service":"Billing","severity":"Critical","description":"Card payments intermittently return a 502 after authorization. Check for a charge before retrying.","history":[{"at":"2026-12-20T09:56:00.000Z","summary":"Incident reported","note":""}],"createdAt":"2026-12-20T09:56:00.000Z","updatedAt":"2026-12-20T09:56:00.000Z"},{"id":"INC-FE30AB23","title":"Sign-in requests timing out","owner":"Arjun Rao","status":"Identified","service":"Authentication","severity":"High","description":"Customers see the sign-in screen for up to 30 seconds.","history":[{"at":"2026-12-20T09:18:00.000Z","summary":"Incident reported","note":""},{"at":"2026-12-20T09:44:00.000Z","summary":"Investigating → Identified","note":"We traced the delay to a connection pool reaching its limit."}],"createdAt":"2026-12-20T09:18:00.000Z","updatedAt":"2026-12-20T09:44:00.000Z"},{"id":"INC-21AB039C","title":"Delayed delivery of email alerts","owner":"Sofia Reed","status":"Monitoring","service":"Notifications","severity":"Medium","description":"The email queue is lagging behind by eight minutes.","history":[{"at":"2026-12-20T08:45:00.000Z","summary":"Incident reported","note":""},{"at":"2026-12-20T09:22:00.000Z","summary":"Investigating → Monitoring","note":"Two extra workers are draining the backlog. Watching delivery time."}],"createdAt":"2026-12-20T08:45:00.000Z","updatedAt":"2026-12-20T09:22:00.000Z"},{"id":"INC-B10FC849","title":"Read replica lag in Mumbai","owner":"","status":"Investigating","service":"Database","severity":"High","description":"Recent changes are missing from reads in ap-south-1.","history":[{"at":"2026-12-20T08:48:00.000Z","summary":"Incident reported","note":""}],"createdAt":"2026-12-20T08:48:00.000Z","updatedAt":"2026-12-20T08:48:00.000Z"},{"id":"INC-001EC7AF","title":"Usage charts show stale data","owner":"Maya Chen","status":"Identified","service":"Dashboard","severity":"Low","description":"The hourly usage chart has stopped refreshing for a subset of accounts.","history":[{"at":"2026-12-20T06:48:00.000Z","summary":"Incident reported","note":""},{"at":"2026-12-20T07:47:00.000Z","summary":"Investigating → Identified","note":"A stale cache key was found in the rollup job."}],"createdAt":"2026-12-20T06:48:00.000Z","updatedAt":"2026-12-20T07:47:00.000Z"},{"id":"INC-7C4BBA14","title":"Intermittent 429s on public endpoints","owner":"Noah Patel","status":"Resolved","service":"API gateway","severity":"Medium","description":"Requests below the published quota were rate limited.","history":[{"at":"2026-12-20T05:49:00.000Z","summary":"Incident reported","note":""},{"at":"2026-12-20T06:59:00.000Z","summary":"Investigating → Resolved","note":"Restored per-client limits and confirmed successful requests."}],"createdAt":"2026-12-20T05:49:00.000Z","updatedAt":"2026-12-20T06:59:00.000Z"}];
+const statuses=["Investigating","Identified","Monitoring","Resolved"];
+const severities=["Critical","High","Medium","Low"];
+const services=["API gateway","Authentication","Billing","Dashboard","Database","Notifications"];
+
+
+
+
+
+const initial = { search: "", filter: "All", service: "", severity: "", sort: "Last updated" };
+
+function matchesStatus(incident, filter) {
+  if (filter === "All") return true;
+  if (filter === "Active") return incident.status !== "Resolved";
+  return incident.status === filter;
+}
+
+function selectRows(incidents, criteria) {
+  const query = criteria.search.trim().toLowerCase();
+  return incidents.filter(item => {
+    if (!matchesStatus(item, criteria.filter)) return false;
+    if (criteria.service && item.service !== criteria.service) return false;
+    if (criteria.severity && item.severity !== criteria.severity) return false;
+    return [item.id, item.title, item.service, item.owner, item.description]
+      .some(field => field.toLowerCase().includes(query));
+  }).sort((a, b) => {
+    if (criteria.sort === "Oldest report") return a.createdAt.localeCompare(b.createdAt);
+    if (criteria.sort === "Highest severity") {
+      const rank = severities.indexOf(a.severity) - severities.indexOf(b.severity);
+      if (rank) return rank;
+    }
+    return b.updatedAt.localeCompare(a.updatedAt);
+  });
+}
+
+function age(iso, now) {
+  const minutes = Math.floor((now - Date.parse(iso)) / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return minutes + "m ago";
+  if (minutes < 1440) return Math.floor(minutes / 60) + "h ago";
+  return Math.floor(minutes / 1440) + "d ago";
+}
+
+let data, criteria, selected, serial=0;
+const make=(tag,label,style="")=>{
+  const node=document.createElement(tag);
+  node.textContent=label;node.className=style;return node;
+};
+for(const [name,items] of [["rank",severities],["status",statuses],["priority",severities],["service",services]]) {
+  for(const value of items) el(name).append(new Option(value,value));
+}
+function clear(){
+  criteria={...initial};el("query").value="";el("rank").value="";
+}
+function reset(){
+  data=JSON.parse(JSON.stringify(seed));
+  const drift=Date.now()-Date.parse(data[0].updatedAt)-240000;
+  for (const item of data) {
+    for(const key of ["createdAt","updatedAt"])item[key]=new Date(Date.parse(item[key])+drift).toISOString();
+  }
+  clear();render();
+}
+function render(){
+  el("stats").replaceChildren();
+  for(const s of statuses){
+    const b=make("button",s);
+    b.append(make("b",String(data.filter(i=>i.status===s).length)));
+    b.setAttribute("aria-pressed",String(criteria.filter===s));
+    b.onclick=()=>{criteria.filter=criteria.filter===s?"All":s;render()};
+    el("stats").append(b);
+  }
+  const rows=selectRows(data,criteria);
+  el("rows").replaceChildren();
+  for(const i of rows){
+    const b=make("button","");
+    const title=make("span",i.title);
+    title.append(make("span",i.service+" · "+(i.owner||"Unassigned"),"sub"));
+    b.append(title,make("span",i.severity,i.severity==="Critical"?"critical":""),make("span",i.status,"status "+i.status));
+    b.onclick=()=>edit(i);el("rows").append(b);
+  }
+  el("count").textContent=rows.length+" of "+data.length+" incidents";
+  if(!rows.length){
+    const b=make("button",data.length?"No matches. Clear filters":"Report an incident");
+    b.onclick=()=>{if(!data.length)return edit(null);clear();render()};
+    el("rows").append(b);
+  }
+  root.querySelectorAll("button").forEach(b=>b.classList.add("cursor-interaction"));
+}
+function edit(item){
+  selected=item;
+  el("list").hidden=true;el("form").hidden=false;
+  el("title").value=item?.title||"";el("title").setCustomValidity("");
+  el("owner").value=item?.owner||"";el("note").value="";
+  el("service").value=item?.service||services[0];
+  el("priority").value=item?.severity||"Medium";
+  el("status").value=item?.status||statuses[0];el("status").disabled=!item;
+  el("delete").hidden=!item;el("delete").textContent="Delete";
+  el("save").textContent=item?"Save changes":"Create incident";
+  el("events").replaceChildren();
+  for(const e of (item?.history||[]).slice().reverse()){
+    el("events").append(make("li",e.summary+(e.note?" · "+e.note:"")));
+  }
+  el("title").focus();
+}
+function close(){
+  el("list").hidden=false;el("form").hidden=true;render();
+}
+el("title").oninput=()=>el("title").setCustomValidity("");
+el("form").onsubmit=e=>{
+  e.preventDefault();
+  const title=el("title").value.trim();
+  if(title.length<5){el("title").setCustomValidity("Use at least five characters.");el("title").reportValidity();return}
+  const now=new Date().toISOString(),status=el("status").value;
+  const report=selected||{id:"DEMO-"+(++serial),description:"",createdAt:now,history:[]};
+  const summary=!selected?"Incident reported":selected.status===status?"Updated":selected.status+" → "+status;
+  report.history.push({summary,note:el("note").value.trim(),at:now});
+  Object.assign(report,{title,status,updatedAt:now,owner:el("owner").value.trim(),service:el("service").value,severity:el("priority").value});
+  data=[report,...data.filter(i=>i!==report)];clear();close();
+};
+el("delete").onclick=()=>{
+  if(el("delete").textContent==="Delete"){el("delete").textContent="Confirm delete";return}
+  data=data.filter(i=>i!==selected);close();
+};
+el("cancel").onclick=close;
+el("new").onclick=()=>edit(null);
+el("query").oninput=()=>{criteria.search=el("query").value;render()};
+el("rank").onchange=()=>{criteria.severity=el("rank").value;render()};
+el("reset").onclick=reset;
+reset();
+})();
+</script></body></html>
