@@ -15,7 +15,8 @@
     "test": "node --test tests/*.test.ts",
     "test:mongo": "node --test tests/mongo.integration.ts",
     "format": "prettier --write client server shared tests README.md",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "test:ui": "node tests/browser.mjs --dom"
   },
   "dependencies": {
     "express": "5.3.0",

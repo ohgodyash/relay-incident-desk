@@ -82,6 +82,8 @@ curl -i http://127.0.0.1:4000/api/incidents \
 | `npm run test:mongo`     | Unique index, persistence across store instances, simultaneous edits and deletion on MongoDB |
 | `node tests/browser.mjs` | Creation, reload, search, resolution, history, deletion and viewport widths in Chromium      |
 
+Run `npm run test:ui` after building to exercise the compiled React app with jsdom, Express and an in-memory test store. This covers forms, paging, filtering, status changes, history and deletion without a listening port. The Chromium test covers actual browser layout.
+
 The MongoDB test uses a new randomly named database and drops only that database. It defaults to localhost and reads `TEST_MONGODB_URI` from the shell. Use a disposable MongoDB server with permission to create and drop test databases.
 
 For browser checks, start Relay against a disposable database, then run the following in another terminal. Set `RELAY_TEST_URL` if the port differs. The test creates and removes a uniquely named report. A failed run can leave a test record.

@@ -25,6 +25,7 @@ jobs:
           fi
       - run: npm run build
       - run: npm test
+      - run: npm run test:ui
       - run: npm run test:mongo
       - run: npx playwright-core install --with-deps chromium
       - name: Check the browser workflow on fictional data
