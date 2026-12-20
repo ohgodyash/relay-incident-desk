@@ -139,10 +139,11 @@ if (process.argv.includes("--dom")) {
     executablePath: process.env.CHROMIUM_PATH || undefined,
   });
   try {
-    const page = await browser.newPage({
+    const context = await browser.newContext({
       viewport: { width: 1440, height: 980 },
     });
-    page.setDefaultTimeout(9000);
+    context.setDefaultTimeout(9000);
+    const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
     const root = process.env.RELAY_TEST_URL || "http://127.0.0.1:4000";
@@ -169,8 +170,7 @@ if (process.argv.includes("--dom")) {
     await page.reload();
     await page.getByRole("searchbox").fill(title);
     await row.click();
-    const other = await page.context().newPage();
-    other.setDefaultTimeout(9000);
+    const other = await context.newPage();
     other.on("pageerror", (err) => errors.push(err.message));
     await other.goto(root);
     await other.getByRole("searchbox").fill(title);
