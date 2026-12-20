@@ -87,18 +87,27 @@ export function App() {
     if (!selected) return;
     const creating = selected === "new";
     const id = creating ? result?.id : selected.id;
-    setData((items) => {
-      const rest = items.filter((i) => i.id !== id);
-      return result ? [result, ...rest] : rest;
-    });
-    setMessage(
-      !result
-        ? "Incident deleted"
-        : creating
-          ? "Incident reported"
-          : "Changes saved",
-    );
-    if (creating) filter(initial);
+    const next = data.filter((item) => item.id !== id);
+    if (result) next.unshift(result);
+    setData(next);
+    if (!result) {
+      setMessage("Incident deleted");
+    } else if (creating) {
+      filter(initial);
+      setMessage("Incident reported");
+    } else {
+      const position = selectRows(next, criteria).findIndex(
+        (item) => item.id === result.id,
+      );
+      if (position >= 0) {
+        setPage(Math.floor(position / PAGE_SIZE));
+        setMessage("Changes saved");
+      } else {
+        setMessage(
+          "Changes saved. This incident no longer matches your filters.",
+        );
+      }
+    }
     setSelected(null);
     setNow(Date.now());
   }

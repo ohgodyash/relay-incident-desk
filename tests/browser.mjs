@@ -85,6 +85,13 @@ async function testDOM() {
   assert.equal(all(".row").length, 8);
   await click('[aria-label="Next page"]');
   assert.equal(all(".row").length, 4);
+  const editedTitle = q(".row .details strong").textContent;
+  await click(".row");
+  await value("[name=note]", "Investigating the latest log entries.");
+  await click("button[type=submit]");
+  assert.equal(q(".row .details strong").textContent, editedTitle);
+  assert.ok(q('[aria-label="Previous page"]').disabled);
+  await click('[aria-label="Next page"]');
   await value("input[type=search]", "checkout");
   assert.equal(all(".row").length, 1);
   await click(".matches button");
@@ -110,6 +117,15 @@ async function testDOM() {
   await click(".empty button");
   await click(".summary button:last-child");
   assert.equal(all(".row").length, 6);
+  await click(".row");
+  await value("[name=status]", "Investigating");
+  await click("button[type=submit]");
+  assert.equal(all(".row").length, 5);
+  assert.equal(
+    q(".summary button:last-child").getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.match(q(".toast").textContent, /no longer matches/);
   console.log(
     "PASS React build + Express + memory store: pagination, search, create, update, resolve, timeline, cancel, delete, status filters.",
   );
@@ -133,21 +149,56 @@ if (process.argv.includes("--dom")) {
     await page.goto(root);
     await page.getByRole("button", { name: "New incident" }).click();
     const editor = page.getByRole("dialog");
-    const title = "QA " + randomUUID();
+    const title = ("QA" + randomUUID().replaceAll("-", "")).padEnd(100, "X");
     await editor.getByLabel("Title").fill(title);
     await editor.getByLabel("Severity").selectOption("High");
     await editor.getByRole("button", { name: "Create incident" }).click();
     const row = page.getByRole("button", { name: new RegExp(title) });
     await row.waitFor();
+    await page.setViewportSize({ width: 320, height: 660 });
+    assert.ok(
+      await row
+        .locator(".details strong")
+        .evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth &&
+            document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+    );
+    await page.setViewportSize({ width: 1440, height: 980 });
     await page.reload();
     await page.getByRole("searchbox").fill(title);
     await row.click();
+    const other = await page.context().newPage();
+    other.setDefaultTimeout(9000);
+    other.on("pageerror", (err) => errors.push(err.message));
+    await other.goto(root);
+    await other.getByRole("searchbox").fill(title);
+    await other.getByRole("button", { name: new RegExp(title) }).click();
+    const staleEditor = other.getByRole("dialog");
+    const draft = staleEditor.getByLabel("Add an update");
+    await draft.fill("Stale tab note");
     await editor.getByLabel("Status").selectOption("Resolved");
     await editor.getByLabel("Add an update").fill("Fixed and confirmed.");
     await editor.getByText("Save changes").click();
     await row.getByText("Resolved").waitFor();
+    const conflict = other.waitForResponse(
+      (res) => res.request().method() === "PATCH",
+    );
+    await staleEditor.getByText("Save changes").click();
+    assert.equal((await conflict).status(), 409);
+    await staleEditor
+      .getByRole("alert")
+      .filter({ hasText: /changed/ })
+      .waitFor();
+    assert.equal(await draft.inputValue(), "Stale tab note");
+    await other.close();
+    await page.reload();
+    await page.getByRole("searchbox").fill(title);
+    await row.getByText("Resolved").waitFor();
     await row.click();
     await editor.getByText("Fixed and confirmed.").waitFor();
+    assert.equal(await editor.getByText("Stale tab note").count(), 0);
     await editor.getByRole("button", { name: "Delete", exact: true }).click();
     await editor.getByText("Keep incident").click();
     await editor.getByLabel("Title").waitFor();

@@ -31,8 +31,19 @@ export function createApp(store: IncidentStore, dev = false) {
     }),
   );
   const api = express.Router();
-  api.use((_req, res, next) => {
+  api.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
+    if (
+      ["POST", "PATCH", "DELETE"].includes(req.method) &&
+      !req.is("application/json")
+    ) {
+      res
+        .status(415)
+        .json({
+          error: "Send a JSON body with Content-Type: application/json.",
+        });
+      return;
+    }
     next();
   });
   api.use(express.json({ limit: "16kb" }));
@@ -85,20 +96,16 @@ const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ZodError) {
     const issue = err.issues[0];
     const field = issue.path[0];
-    res
-      .status(400)
-      .json({
-        error: field ? String(field) + " — " + issue.message : issue.message,
-      });
+    res.status(400).json({
+      error: field ? String(field) + " — " + issue.message : issue.message,
+    });
   } else if (err instanceof IncidentError) {
     res.status(err.status).json({ error: err.message });
   } else if (err instanceof MongoServerError && err.code === 11000) {
-    res
-      .status(409)
-      .json({
-        error:
-          "That incident ID already exists. Submit again to generate a new ID.",
-      });
+    res.status(409).json({
+      error:
+        "That incident ID already exists. Submit again to generate a new ID.",
+    });
   } else if (err.status === 413) {
     res.status(413).json({ error: "Request exceeds the 16 KB limit." });
   } else if (err.status === 400 || err.status === 415) {

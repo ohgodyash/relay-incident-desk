@@ -51,7 +51,7 @@ function fixture() {
       headers: payload ? { "content-type": "application/json" } : {},
     });
   }
-  return { records, store, call };
+  return { records, store, call, app };
 }
 
 test("create, read, edit, resolve, reopen and delete an incident", async () => {
@@ -113,6 +113,30 @@ test("invalid input never reaches storage", async () => {
   );
   assert.equal((await call("GET", "/bad-id")).statusCode, 400);
   assert.equal(records.size, 0);
+});
+
+test("write routes reject text/plain and explain the required JSON type", async () => {
+  const { app, records } = fixture();
+  const row = openIncident(report);
+  records.set(row.id, row);
+  const base = "/api/incidents";
+  for (const method of ["POST", "PATCH", "DELETE"] as const) {
+    const res = await inject(app, {
+      method,
+      url: method === "POST" ? base : base + "/" + row.id,
+      headers: { "content-type": "text/plain" },
+      payload: JSON.stringify(
+        method === "POST"
+          ? report
+          : method === "PATCH"
+            ? { version: 1, note: "Updated" }
+            : { version: 1 },
+      ),
+    });
+    assert.equal(res.statusCode, 415);
+    assert.match(res.json().error, /application\/json/);
+    assert.deepEqual(Array.from(records.values()), [row]);
+  }
 });
 
 test("no-op, invalid and stale updates do not corrupt history", async () => {
