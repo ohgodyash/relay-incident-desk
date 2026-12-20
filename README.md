@@ -2,7 +2,7 @@
 
 **An incident desk for small engineering teams.** Relay puts the affected service, current severity, owner and update history in one place. An engineer picking up an incident can see what changed before deciding what to do next.
 
-[Open the interactive walkthrough](docs/demo.html) · [Code0 review plan](docs/code0.md) · [Implementation notes](docs/engineering.md)
+[Open the interactive walkthrough](docs/demo.html) · [Code0 development notes](docs/code0.md) · [Implementation notes](docs/engineering.md)
 
 Download and open the walkthrough in a browser. It uses fictional data in memory and resets on reload. The application itself uses MongoDB.
 
@@ -16,10 +16,12 @@ Download and open the walkthrough in a browser. It uses fictional data in memory
 
 ## Run locally
 
-Use Node.js 22.18+ on the 22.x line or Node.js 24+, npm and a running MongoDB instance. MongoDB 7 is a suitable local target. Run these commands from the repository root.
+Use Node.js 22.18+ on the 22.x line or Node.js 24+, npm and a running MongoDB instance. MongoDB 7 is a suitable local target. For an existing checkout, start with `npm ci` in the repository root. If you have the portable export without a lockfile, use `npm install` instead.
 
 ```sh
-npm install
+git clone https://github.com/ohgodyash/relay-incident-desk.git
+cd relay-incident-desk
+npm ci
 npm run seed
 npm run dev
 ```
@@ -55,7 +57,7 @@ Express serves Vite middleware during development and `dist/` after a build. Eac
 
 ## HTTP API
 
-All write requests use `Content-Type: application/json`. Errors have an `error` message.
+All write requests use `Content-Type: application/json`. An unsupported content type returns 415. Errors have an `error` message.
 
 | Method and path           | Input                                        | Success                                     |
 | ------------------------- | -------------------------------------------- | ------------------------------------------- |
@@ -80,7 +82,7 @@ curl -i http://127.0.0.1:4000/api/incidents \
 | `npm run check`          | Strict TypeScript checks                                                                     |
 | `npm test`               | Queue behavior and real Express handlers with an in-memory test store                        |
 | `npm run test:mongo`     | Unique index, persistence across store instances, simultaneous edits and deletion on MongoDB |
-| `node tests/browser.mjs` | Creation, reload, search, resolution, history, deletion and viewport widths in Chromium      |
+| `node tests/browser.mjs` | Create, reload, resolve, conflict between tabs, history, delete and mobile layout            |
 
 Run `npm run test:ui` after building to exercise the compiled React app with jsdom, Express and an in-memory test store. This covers forms, paging, filtering, status changes, history and deletion without a listening port. The Chromium test covers actual browser layout.
 
@@ -95,11 +97,20 @@ node tests/browser.mjs --screenshots
 
 The optional flag captures the running app at widths of 1440, 390 and 320 pixels. Use fictional data for captures intended for publication.
 
-The GitHub Actions workflow runs the build, API tests, MongoDB integration check and Chromium workflow on each push or pull request. A successful run uploads the screenshots as a workflow artifact.
+The [GitHub Actions workflow](https://github.com/ohgodyash/relay-incident-desk/actions/workflows/check.yml) runs the build, API and queue tests, compiled React tests, MongoDB integration check and Chromium workflow on each push or pull request. A successful run uploads the screenshots as a workflow artifact.
 
 ## AI development and Code0
 
-OpenAI Codex assisted with the application, tests and documentation. The CodeZero extension was installed in a separate VS Code profile. Sign-in and development reviews could not be verified. [Three scoped reviews](docs/code0.md) describe the work still to be performed and the checks for each. No Code0 results are claimed.
+OpenAI Codex assisted with implementation, testing and documentation. During debugging and test development, the signed-in Code0 extension indexed Relay in VS Code. The review used its code maps and Git Tree without a connected chat provider.
+
+| Code0 activity                                            | Independent check and result                                                                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Trace updates from Express to MongoDB with the server map | Checked both version guards and extended the database test to compare the stored record with the winning write.                |
+| Follow the editor and queue through the client map        | Reproduced a lost place after editing on page two. Relay now follows the saved record or explains why a filter hides it.       |
+| Inspect the shared validation rules in Graph              | Reproduced a generic 400 for JSON sent as plain text. All three write routes now return a specific 415 error.                  |
+| Check the test view against Git Tree                      | Direct imports showed dependencies missing from the map. Added a two-tab browser check for stale edits and draft preservation. |
+
+[Read all four activities, independent checks and outcomes](docs/code0.md).
 
 ## Scope and limitations
 

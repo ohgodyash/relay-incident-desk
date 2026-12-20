@@ -14,7 +14,7 @@ A report and its timeline are loaded together. A single replacement keeps the vi
 
 ## Failure behavior
 
-Invalid fields and malformed JSON return 400. Unknown reports return 404. Conflicts return 409. Oversized bodies return 413. A no-op edit returns 422. Storage failures return 503. On a failed write the editor stays open, preserving typed input. A network timeout can happen after the server has saved the change, so refresh before retrying a creation.
+Invalid fields and malformed JSON return 400. Unknown reports return 404. Conflicts return 409. Oversized bodies return 413. Unsupported content types on writes return 415. A no-op edit returns 422. Storage failures return 503. On a failed write the editor stays open, preserving typed input. A network timeout can happen after the server has saved the change, so refresh before retrying a creation.
 
 ## Why separate tests
 
